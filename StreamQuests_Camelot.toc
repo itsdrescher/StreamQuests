@@ -1,0 +1,18 @@
+## Interface: 16001
+## Title: |cffe0b040Stream Quests|r
+## Notes: Turns your deaths, level-ups and loot into quests for your stream: push-ups, giveaways, fun tasks.
+## Notes-deDE: Macht aus Toden, Level-Ups und Beute Quests für deinen Stream: Liegestütze, Giveaways, Spaß-Aufgaben.
+## Author: itsdrescher
+## Version: @project-version@
+## SavedVariables: StreamQuestsDB
+## IconTexture: Interface\AddOns\StreamQuests\icon
+## AddonCompartmentFunc: StreamQuests_OnCompartmentClick
+## X-Website: https://twitch.tv/itsdrescher_
+
+Locale.lua
+Quests.lua
+Core.lua
+Triggers.lua
+Log.lua
+Options.lua
+Minimap.lua
