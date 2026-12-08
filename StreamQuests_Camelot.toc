@@ -8,6 +8,7 @@
 ## IconTexture: Interface\AddOns\StreamQuests\icon
 ## AddonCompartmentFunc: StreamQuests_OnCompartmentClick
 ## X-Website: https://twitch.tv/itsdrescher_
+## X-Curse-Project-ID: 1861278
 
 Locale.lua
 Quests.lua
