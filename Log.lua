@@ -36,6 +36,14 @@ end
 ---------------------------------------------------------------------------
 -- Fenster
 ---------------------------------------------------------------------------
+-- Kleine Schrift für Pergament: ohne Schatten (der verschwimmt auf hellem Grund), dunkel, gut lesbar
+local function Crisp(fs, r, g, b, size)
+  local font = (QuestFont and QuestFont.GetFont and QuestFont:GetFont()) or STANDARD_TEXT_FONT
+  fs:SetFont(font, size or 12, "")
+  fs:SetShadowOffset(0, 0)
+  fs:SetShadowColor(0, 0, 0, 0)
+  fs:SetTextColor(r, g, b)
+end
 local function SavePos()
   local p, _, rp, x, y = frame:GetPoint()
   ns.db.logPoint = { p, rp, x, y }
@@ -84,7 +92,7 @@ function ns.InitLog()
 
   frame.header = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   frame.header:SetPoint("TOPLEFT", frame.portrait, "TOPRIGHT", 10, -4)
-  frame.header:SetTextColor(0.45, 0.25, 0.05)
+  Crisp(frame.header, 0.45, 0.25, 0.05, 11)
 
   frame.title = frame:CreateFontString(nil, "OVERLAY", "QuestTitleFont")
   frame.title:SetPoint("TOPLEFT", frame.header, "BOTTOMLEFT", 0, -3)
@@ -94,7 +102,7 @@ function ns.InitLog()
 
   frame.giver = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   frame.giver:SetPoint("TOPLEFT", frame.portrait, "BOTTOMLEFT", 0, -4)
-  frame.giver:SetTextColor(0.35, 0.25, 0.15)
+  Crisp(frame.giver, 0.30, 0.20, 0.10, 12)
   frame.giver:SetText(L.QUESTGIVER)
 
   local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
@@ -139,11 +147,12 @@ function ns.InitLog()
   frame.info = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   frame.info:SetPoint("BOTTOMLEFT", 18, 70)
   frame.info:SetPoint("BOTTOMRIGHT", -18, 70)
-  frame.info:SetTextColor(0.35, 0.25, 0.15)
+  Crisp(frame.info, 0.25, 0.16, 0.06, 13)
+  frame.info:SetJustifyH("CENTER")
 
   frame.brand = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   frame.brand:SetPoint("BOTTOM", 0, 16)
-  frame.brand:SetTextColor(0.40, 0.28, 0.12)
+  Crisp(frame.brand, 0.32, 0.22, 0.10, 12)
   frame.brand:SetText(L.BRAND)
 
   if UISpecialFrames then table.insert(UISpecialFrames, "StreamQuestsLog") end
