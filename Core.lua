@@ -1,4 +1,4 @@
--- Stream Quests – Kern: Einstellungen, Quest-Auswahl, Warteschlange, Statistik, Streamer.bot-Brücke, Befehle
+-- Stream Quests – Kern: Einstellungen, Quest-Auswahl, Warteschlange, Statistik, Befehle
 
 local ADDON, ns = ...
 local L = ns.L
@@ -19,7 +19,7 @@ local function Defaults()
     treadmill = false,
     giveChance = 25, giveMax = 3,
     funChance = 25,
-    speak = false, sound = true, soundKey = "ready", bridge = false,
+    speak = false, sound = true, soundKey = "ready",
     pool = { ex = {}, give = {}, fun = {} },   -- was im Zufall dabei sein darf
     own = {},
     minimapAngle = 200, minimapHidden = false,
@@ -166,31 +166,6 @@ end
 ns.queue = {}
 local lastFired = {}
 
-local bridgeSeq = 0
-local function Bridge(kind, q)
-  if not ns.db.bridge then return end
-  -- Eine Flüsterzeile an sich selbst landet im Chatlog (WoWChatLog.txt); Streamer.bot liest dort mit.
-  -- Format: [SQ] Art|Nummer|Auslöser|Modus|Übung|Menge|Titel   (Art: Q = neue Quest, D = erledigt, S = übersprungen)
-  bridgeSeq = bridgeSeq + 1
-  local id = ("%d%d"):format(time() % 100000, bridgeSeq)
-  local title = (q.title or ""):gsub("|", "/")
-  local msg = ("[SQ] %s|%s|%s|%s|%s|%d|%s"):format(kind, id, q.trigger or "", q.mode or "", q.ex or "", q.n or 0, title)
-  -- Im Kampf/Bosskampf sperrt WoW Nachrichten → später senden
-  ns.bridgeQueue = ns.bridgeQueue or {}
-  table.insert(ns.bridgeQueue, msg)
-  ns.FlushBridge()
-end
-
-function ns.FlushBridge()
-  local q = ns.bridgeQueue
-  if not q or #q == 0 then return end
-  if C_ChatInfo and C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown() then return end
-  if InCombatLockdown and InCombatLockdown() then return end
-  while #q > 0 do
-    pcall(SendChatMessage, table.remove(q, 1), "WHISPER", nil, UnitName("player"))
-  end
-end
-
 function ns.Give(trigger, ctx)
   if not ns.db then return end
   local t = ns.TRIGGER[trigger]
@@ -208,7 +183,6 @@ function ns.Give(trigger, ctx)
   q.t = time()
   ns.queue[#ns.queue + 1] = q
   while #ns.queue > 10 do table.remove(ns.queue, 1) end
-  Bridge("Q", q)
   if ns.ShowLog then ns.ShowLog(true) end
 end
 
@@ -227,27 +201,7 @@ function ns.Finish(done)
   else
     st.today.skipped = st.today.skipped + 1
   end
-  Bridge(done and "D" or "S", q)
   if ns.ShowLog then ns.ShowLog(#ns.queue > 0) end
-end
-
----------------------------------------------------------------------------
--- Brücke: Flüsterzeilen im eigenen Chat ausblenden, Chatlog einschalten
----------------------------------------------------------------------------
-local function HideBridge(_, _, msg) return type(msg) == "string" and msg:find("^%[SQ%]") ~= nil end
-if ChatFrame_AddMessageEventFilter then
-  ChatFrame_AddMessageEventFilter("CHAT_MSG_WHISPER", HideBridge)
-  ChatFrame_AddMessageEventFilter("CHAT_MSG_WHISPER_INFORM", HideBridge)
-end
-
--- Chatlog nur per Klick einschalten (beim Einloggen könnte WoW das als geschützte Aktion blocken)
-function ns.ApplyBridge(fromClick)
-  if not ns.db.bridge then return end
-  if fromClick and LoggingChat then
-    pcall(LoggingChat, true)
-  else
-    ns.Print(ns.L.BRIDGE_HINT)
-  end
 end
 
 ---------------------------------------------------------------------------
@@ -269,8 +223,6 @@ f:SetScript("OnEvent", function(_, event, name)
     if ns.InitTriggers then ns.InitTriggers() end
     if ns.InitLog then ns.InitLog() end
     if ns.InitMinimap then ns.InitMinimap() end
-    ns.ApplyBridge(false)
-    C_Timer.NewTicker(2, ns.FlushBridge)
     ns.Print(("%s %s"):format(ns.VERSION:find("^v") and ns.VERSION or ("v" .. ns.VERSION), L.LOADED))
   end
 end)

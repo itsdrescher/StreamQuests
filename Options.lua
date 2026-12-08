@@ -143,9 +143,6 @@ local function BuildGeneral(p)
 
   local speak = Check(p, L.CFG_SPEAK, function() return ns.db.speak end, function(v) ns.db.speak = v end, W - 60)
   speak:SetPoint("TOPLEFT", 14, y)
-  y = y - 24
-  local bridge = Check(p, L.CFG_BRIDGE, function() return ns.db.bridge end, function(v) ns.db.bridge = v; ns.ApplyBridge(true) end, W - 60)
-  bridge:SetPoint("TOPLEFT", 14, y)
   y = y - 36
 
   local tq = Btn(p, L.CFG_TEST, 130, function() SlashCmdList.STREAMQUESTS("test") end)

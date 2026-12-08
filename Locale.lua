@@ -52,7 +52,6 @@ local L = {
   CFG_FUN_CHANCE = "Fun/own task chance per trigger: %d%%",
   CFG_SPEAK    = "Read quests aloud (WoW text-to-speech)",
   CFG_SOUND    = "Sound when a quest appears",
-  CFG_BRIDGE   = "Streamer.bot bridge (writes quests to the chat log, see README)",
   CFG_OWN      = "Own tasks – one per line:",
   CFG_TEST     = "Test quest",
   CFG_RESET    = "Reset today",
@@ -84,7 +83,6 @@ local L = {
   SOUND_PICK   = "Sound:",
   SOUND_TEST   = "Play",
   RANDOM_TIP   = "Draws a random exercise from your pool (tab \"Tasks\").",
-  BRIDGE_HINT  = "Streamer.bot bridge is on – type |cffffffff/chatlog|r once so WoW writes the chat log.",
 }
 
 if ns.IS_DE then
@@ -132,7 +130,6 @@ if ns.IS_DE then
   L.CFG_FUN_CHANCE = "Chance für Spaß/eigene Aufgabe pro Auslöser: %d %%"
   L.CFG_SPEAK  = "Quests vorlesen (WoW-Sprachausgabe)"
   L.CFG_SOUND  = "Ton, wenn eine Quest erscheint"
-  L.CFG_BRIDGE = "Streamer.bot-Verbindung (schreibt Quests ins Chatlog, siehe README)"
   L.CFG_OWN    = "Eigene Aufgaben – eine pro Zeile:"
   L.CFG_TEST   = "Test-Quest"
   L.CFG_RESET  = "Heute zurücksetzen"
@@ -163,7 +160,6 @@ if ns.IS_DE then
   L.SOUND_PICK = "Ton:"
   L.SOUND_TEST = "Anhören"
   L.RANDOM_TIP = "Zieht eine zufällige Übung aus deinem Pool (Reiter „Aufgaben“)."
-  L.BRIDGE_HINT = "Streamer.bot-Verbindung ist an – tippe einmal |cffffffff/chatlog|r, damit WoW das Chatlog schreibt."
 end
 
 ns.L = L
