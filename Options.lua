@@ -1,11 +1,17 @@
--- Stream Quests – Einstellungsfenster (/sq config)
+-- Stream Quests – Einstellungsfenster (/sq config) mit drei Reitern: Allgemein · Auslöser · Aufgaben
 
 local ADDON, ns = ...
 local L = ns.L
 
-local W = 480
+local W = 500
 local frame
+local pages, tabs = {}, {}
+local controls = {}
+local function Add(c) controls[#controls + 1] = c; return c end
 
+---------------------------------------------------------------------------
+-- Bausteine
+---------------------------------------------------------------------------
 local function Label(parent, text, template)
   local fs = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
   fs:SetText(text)
@@ -13,14 +19,15 @@ local function Label(parent, text, template)
   return fs
 end
 
-local function Check(parent, text, get, set)
+local function Check(parent, text, get, set, width)
   local cb = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
   cb:SetSize(22, 22)
   cb.label = Label(parent, text)
   cb.label:SetPoint("LEFT", cb, "RIGHT", 2, 0)
+  if width then cb.label:SetWidth(width); cb.label:SetWordWrap(false) end
   cb:SetScript("OnClick", function(self) set(self:GetChecked() and true or false) end)
-  cb.Refresh = function(self) self:SetChecked(get()) end
-  return cb
+  cb.Refresh = function(self) self:SetChecked(get() and true or false) end
+  return Add(cb)
 end
 
 local function NumBox(parent, width, get, set)
@@ -37,162 +44,223 @@ local function NumBox(parent, width, get, set)
     if v and v > 0 then set(v) end
   end)
   eb.Refresh = function(self) self:SetText(tostring(get() or "")) end
-  return eb
+  return Add(eb)
 end
 
-local controls = {}
-local function Add(c) controls[#controls + 1] = c; return c end
+local function Btn(parent, text, w, onClick)
+  local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+  b:SetSize(w, 22)
+  b:SetText(text)
+  b:SetScript("OnClick", onClick)
+  return b
+end
 
-local function Build()
-  frame = CreateFrame("Frame", "StreamQuestsOptions", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  frame:SetWidth(W)
-  frame:SetFrameStrata("DIALOG")
-  frame:SetClampedToScreen(true)
-  frame:SetMovable(true)
-  frame:EnableMouse(true)
-  frame:RegisterForDrag("LeftButton")
-  frame:SetScript("OnDragStart", frame.StartMoving)
-  frame:SetScript("OnDragStop", function(self)
-    self:StopMovingOrSizing()
-    local p, _, rp, x, y = self:GetPoint(); ns.db.cfgPoint = { p, rp, x, y }
+local function Tip(widget, textFn)
+  widget:HookScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(textFn(), 1, 1, 1, true)
+    GameTooltip:Show()
   end)
-  if frame.SetBackdrop then
-    frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
-    frame:SetBackdropColor(0.05, 0.05, 0.07, 0.96)
-    frame:SetBackdropBorderColor(0.88, 0.69, 0.25, 0.9)
-  end
-  local p = ns.db.cfgPoint
-  if p then frame:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else frame:SetPoint("CENTER") end
-  if UISpecialFrames then table.insert(UISpecialFrames, "StreamQuestsOptions") end
+  widget:HookScript("OnLeave", function() GameTooltip:Hide() end)
+end
 
-  local title = Label(frame, L.CFG_TITLE, "GameFontNormalLarge")
-  title:SetPoint("TOPLEFT", 14, -12)
-  local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-  close:SetPoint("TOPRIGHT", 2, 2)
+local function Page()
+  local p = CreateFrame("Frame", nil, frame)
+  p:SetPoint("TOPLEFT", 0, -64)
+  p:SetPoint("TOPRIGHT", 0, -64)
+  p:Hide()
+  pages[#pages + 1] = p
+  return p
+end
 
-  local y = -40
-  local function Head(text)
-    local h = Label(frame, text, "GameFontNormal")
-    h:SetPoint("TOPLEFT", 14, y)
-    y = y - 20
-  end
+---------------------------------------------------------------------------
+-- Reiter 1: Allgemein
+---------------------------------------------------------------------------
+local function BuildGeneral(p)
+  local y = -4
+  local function Head(text) local h = Label(p, text, "GameFontNormal"); h:SetPoint("TOPLEFT", 14, y); y = y - 20 end
 
-  -- Modi
   Head(L.CFG_MODES)
   local x = 14
   for _, m in ipairs({ { "sport", L.MODE_SPORT }, { "give", L.MODE_GIVE }, { "fun", L.MODE_FUN }, { "own", L.MODE_OWN } }) do
-    local cb = Add(Check(frame, m[2], function() return ns.db.modes[m[1]] end, function(v) ns.db.modes[m[1]] = v end))
+    local cb = Check(p, m[2], function() return ns.db.modes[m[1]] end, function(v) ns.db.modes[m[1]] = v end)
     cb:SetPoint("TOPLEFT", x, y)
-    x = x + 112
+    x = x + 116
   end
-  y = y - 26
+  y = y - 28
 
-  -- Stärke
-  local il = Label(frame, L.CFG_INTENSITY .. ":")
+  local il = Label(p, L.CFG_INTENSITY .. ":")
   il:SetPoint("TOPLEFT", 18, y - 4)
-  local ix = 80
-  local intensityButtons = {}
+  local ix, ib = 90, {}
   for _, opt in ipairs({ { 0.5, L.EASY }, { 1, L.NORMAL }, { 2, L.HARD } }) do
-    local b = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    b:SetSize(70, 20)
+    local b = Btn(p, opt[2], 74, function() ns.db.intensity = opt[1]; ns.RefreshOptions() end)
     b:SetPoint("TOPLEFT", ix, y)
-    b:SetText(opt[2])
-    b:SetScript("OnClick", function() ns.db.intensity = opt[1]; ns.RefreshOptions() end)
     b.value = opt[1]
-    intensityButtons[#intensityButtons + 1] = b
-    ix = ix + 74
+    ib[#ib + 1] = b
+    ix = ix + 78
   end
+  Add({ Refresh = function() for _, b in ipairs(ib) do b:SetAlpha(b.value == ns.db.intensity and 1 or 0.4) end end })
+  y = y - 28
+
+  local tm = Check(p, L.CFG_TREADMILL, function() return ns.db.treadmill end, function(v) ns.db.treadmill = v end, W - 60)
+  tm:SetPoint("TOPLEFT", 14, y)
+  y = y - 32
+
+  -- Chancen
+  local gl = Label(p, "")
+  gl:SetPoint("TOPLEFT", 18, y - 3)
+  local gChance = NumBox(p, 30, function() return ns.db.giveChance end, function(v) ns.db.giveChance = math.min(100, math.floor(v)); ns.RefreshOptions() end)
+  local gMax = NumBox(p, 26, function() return ns.db.giveMax end, function(v) ns.db.giveMax = math.floor(v); ns.RefreshOptions() end)
+  gChance:SetPoint("TOPLEFT", W - 96, y)
+  gMax:SetPoint("LEFT", gChance, "RIGHT", 10, 0)
+  Add({ Refresh = function() gl:SetText(L.CFG_GIVE_CHANCE:format(ns.db.giveChance, ns.db.giveMax)) end })
+  y = y - 24
+  local fl = Label(p, "")
+  fl:SetPoint("TOPLEFT", 18, y - 3)
+  local fChance = NumBox(p, 30, function() return ns.db.funChance end, function(v) ns.db.funChance = math.min(100, math.floor(v)); ns.RefreshOptions() end)
+  fChance:SetPoint("TOPLEFT", W - 96, y)
+  Add({ Refresh = function() fl:SetText(L.CFG_FUN_CHANCE:format(ns.db.funChance)) end })
+  y = y - 32
+
+  -- Ton mit Auswahl
+  local snd = Check(p, L.CFG_SOUND, function() return ns.db.sound end, function(v) ns.db.sound = v end, 220)
+  snd:SetPoint("TOPLEFT", 14, y)
+  local function Preview() local was = ns.db.sound; ns.db.sound = true; ns.PlayQuestSound(); ns.db.sound = was end
+  local pick = Btn(p, "", 150, function()
+    local idx = 1
+    for i, s in ipairs(ns.SOUNDS) do if s.key == ns.db.soundKey then idx = i end end
+    ns.db.soundKey = ns.SOUNDS[idx % #ns.SOUNDS + 1].key
+    ns.RefreshOptions()
+    Preview()
+  end)
+  pick:SetPoint("TOPLEFT", 270, y)
+  local test = Btn(p, L.SOUND_TEST, 70, Preview)
+  test:SetPoint("LEFT", pick, "RIGHT", 4, 0)
   Add({ Refresh = function()
-    for _, b in ipairs(intensityButtons) do b:SetAlpha(b.value == ns.db.intensity and 1 or 0.45) end
+    for _, s in ipairs(ns.SOUNDS) do if s.key == ns.db.soundKey then pick:SetText(ns.T(s)) end end
   end })
   y = y - 26
 
-  local tm = Add(Check(frame, L.CFG_TREADMILL, function() return ns.db.treadmill end, function(v) ns.db.treadmill = v end))
-  tm:SetPoint("TOPLEFT", 14, y)
-  tm.label:SetWidth(W - 60)
-  y = y - 28
+  local speak = Check(p, L.CFG_SPEAK, function() return ns.db.speak end, function(v) ns.db.speak = v end, W - 60)
+  speak:SetPoint("TOPLEFT", 14, y)
+  y = y - 24
+  local bridge = Check(p, L.CFG_BRIDGE, function() return ns.db.bridge end, function(v) ns.db.bridge = v; ns.ApplyBridge(true) end, W - 60)
+  bridge:SetPoint("TOPLEFT", 14, y)
+  y = y - 36
 
-  -- Auslöser
-  Head(L.CFG_TRIGGERS)
-  local hint = Label(frame, L.CFG_SPORT_HINT, "GameFontDisableSmall")
+  local tq = Btn(p, L.CFG_TEST, 130, function() SlashCmdList.STREAMQUESTS("test") end)
+  tq:SetPoint("TOPLEFT", 14, y)
+  local rs = Btn(p, L.CFG_RESET, 160, function() SlashCmdList.STREAMQUESTS("reset") end)
+  rs:SetPoint("LEFT", tq, "RIGHT", 8, 0)
+  y = y - 30
+  p.height = -y
+end
+
+---------------------------------------------------------------------------
+-- Reiter 2: Auslöser
+---------------------------------------------------------------------------
+local function BuildTriggers(p)
+  local y = -4
+  local hint = Label(p, L.CFG_SPORT_HINT, "GameFontDisableSmall")
   hint:SetPoint("TOPLEFT", 18, y)
-  y = y - 16
+  hint:SetWidth(W - 36)
+  y = y - 30
   for _, t in ipairs(ns.TRIGGERS) do
     local key = t.key
     local cfg = function() return ns.db.triggers[key] end
-    local cb = Add(Check(frame, L["T_" .. key], function() return cfg().on end, function(v) cfg().on = v end))
+    local cb = Check(p, L["T_" .. key], function() return cfg().on end, function(v) cfg().on = v end, 170)
     cb:SetPoint("TOPLEFT", 14, y)
-    cb.label:SetWidth(180)
-    cb.label:SetWordWrap(false)
 
-    local amount = Add(NumBox(frame, 34, function() return cfg().n end, function(v) cfg().n = math.floor(v) end))
-    amount:SetPoint("TOPLEFT", 222, y - 2)
+    local amount = NumBox(p, 34, function() return cfg().n end, function(v) cfg().n = math.floor(v) end)
+    amount:SetPoint("TOPLEFT", 214, y - 2)
 
-    local exBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    exBtn:SetSize(120, 20)
-    exBtn:SetPoint("LEFT", amount, "RIGHT", 6, 0)
-    exBtn:SetScript("OnClick", function()
-      local cur = ns.EX[cfg().ex] or ns.EX.pushup
-      local nxt = ns.EXERCISES[cur.index % #ns.EXERCISES + 1]
-      if nxt.key == "treadmill" and not ns.db.treadmill then nxt = ns.EXERCISES[nxt.index % #ns.EXERCISES + 1] end
-      cfg().ex = nxt.key
+    local exBtn = Btn(p, "", 150, function()
+      -- Reihenfolge: Zufall → alle Übungen → Zufall …
+      local cur = cfg().ex
+      local order = { "random" }
+      for _, e in ipairs(ns.EXERCISES) do
+        if e.key ~= "treadmill" or ns.db.treadmill then order[#order + 1] = e.key end
+      end
+      local idx = 1
+      for i, k in ipairs(order) do if k == cur then idx = i end end
+      cfg().ex = order[idx % #order + 1]
       ns.RefreshOptions()
     end)
+    exBtn:SetPoint("LEFT", amount, "RIGHT", 6, 0)
+    Tip(exBtn, function()
+      local k = cfg().ex
+      if k == "random" then return L.RANDOM_TIP end
+      return ns.Objective(k, cfg().n)
+    end)
     Add({ Refresh = function()
-      local e = ns.EX[cfg().ex] or ns.EX.pushup
-      exBtn:SetText(ns.T(e))
-      if exBtn:GetFontString() then exBtn:GetFontString():SetWidth(112); exBtn:GetFontString():SetWordWrap(false) end
+      local k = cfg().ex
+      exBtn:SetText(k == "random" and ("|cffffd100" .. L.RANDOM .. "|r") or ns.ExName(k, true))
+      amount:SetAlpha(k == "random" and 0.35 or 1)    -- bei Zufall gilt die Menge aus dem Pool
     end })
 
     if t.param then
       local fmt = key == "distance" and L.CFG_EVERY_KM or key == "quests" and L.CFG_EVERY_Q or L.CFG_EVERY_MIN
       local pre, post = fmt:match("^(.-)%%s(.*)$")
-      local box = Add(NumBox(frame, 28, function() return cfg().param end, function(v) cfg().param = v end))
-      local lp = Label(frame, pre or "", "GameFontDisableSmall")
+      local lp = Label(p, pre or "", "GameFontDisableSmall")
       lp:SetPoint("LEFT", exBtn, "RIGHT", 6, 0)
+      local box = NumBox(p, 28, function() return cfg().param end, function(v) cfg().param = v end)
       box:SetPoint("LEFT", lp, "RIGHT", 6, 0)
-      local lq = Label(frame, post or "", "GameFontDisableSmall")
+      local lq = Label(p, post or "", "GameFontDisableSmall")
       lq:SetPoint("LEFT", box, "RIGHT", 2, 0)
     end
-    y = y - 22
+    y = y - 23
   end
   y = y - 8
+  local all = Btn(p, L.ALL_RANDOM, 180, function()
+    for _, t in ipairs(ns.TRIGGERS) do ns.db.triggers[t.key].ex = "random" end
+    ns.RefreshOptions()
+  end)
+  all:SetPoint("TOPLEFT", 14, y)
+  y = y - 30
+  p.height = -y
+end
 
-  -- Giveaway- und Spaß-Chance
-  local gl = Label(frame, "")
-  gl:SetPoint("TOPLEFT", 18, y - 3)
-  local gChance = Add(NumBox(frame, 30, function() return ns.db.giveChance end, function(v) ns.db.giveChance = math.min(100, math.floor(v)); ns.RefreshOptions() end))
-  local gMax = Add(NumBox(frame, 26, function() return ns.db.giveMax end, function(v) ns.db.giveMax = math.floor(v); ns.RefreshOptions() end))
-  gChance:SetPoint("TOPLEFT", W - 96, y)
-  gMax:SetPoint("LEFT", gChance, "RIGHT", 10, 0)
-  Add({ Refresh = function() gl:SetText(L.CFG_GIVE_CHANCE:format(ns.db.giveChance, ns.db.giveMax)) end })
-  y = y - 22
-  local fl = Label(frame, "")
-  fl:SetPoint("TOPLEFT", 18, y - 3)
-  local fChance = Add(NumBox(frame, 30, function() return ns.db.funChance end, function(v) ns.db.funChance = math.min(100, math.floor(v)); ns.RefreshOptions() end))
-  fChance:SetPoint("TOPLEFT", W - 96, y)
-  Add({ Refresh = function() fl:SetText(L.CFG_FUN_CHANCE:format(ns.db.funChance)) end })
-  y = y - 26
+---------------------------------------------------------------------------
+-- Reiter 3: Aufgaben (was im Zufall dabei sein darf)
+---------------------------------------------------------------------------
+local function BuildPool(p)
+  local y = -4
+  local function Head(text) local h = Label(p, text, "GameFontNormal"); h:SetPoint("TOPLEFT", 14, y); y = y - 20 end
 
-  -- Vorlesen, Ton, Streamer.bot
-  for _, o in ipairs({ { "speak", L.CFG_SPEAK }, { "sound", L.CFG_SOUND }, { "bridge", L.CFG_BRIDGE } }) do
-    local cb = Add(Check(frame, o[2], function() return ns.db[o[1]] end, function(v)
-      ns.db[o[1]] = v
-      if o[1] == "bridge" then ns.ApplyBridge(true) end
-    end))
-    cb:SetPoint("TOPLEFT", 14, y)
-    cb.label:SetWidth(W - 60)
-    y = y - 22
+  Head(L.POOL_EX)
+  for i, e in ipairs(ns.EXERCISES) do
+    local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+    local px, py = 14 + col * 240, y - row * 23
+    local entry = function() return ns.db.pool.ex[e.key] end
+    local cb = Check(p, ns.ExName(e.key, true), function() return entry().on end, function(v) entry().on = v end, 140)
+    cb:SetPoint("TOPLEFT", px, py)
+    local nb = NumBox(p, 34, function() return entry().n end, function(v) entry().n = math.floor(v) end)
+    nb:SetPoint("TOPLEFT", px + 172, py - 2)
   end
-  y = y - 6
+  y = y - math.ceil(#ns.EXERCISES / 2) * 23 - 10
 
-  -- Eigene Aufgaben
-  local ol = Label(frame, L.CFG_OWN, "GameFontNormal")
-  ol:SetPoint("TOPLEFT", 14, y)
-  y = y - 18
-  local box = CreateFrame("Frame", nil, frame, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  Head(L.POOL_GIVE)
+  for i, g in ipairs(ns.GIVEAWAY) do
+    local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+    local cb = Check(p, ns.T(g.label), function() return ns.db.pool.give[g.id] ~= false end, function(v) ns.db.pool.give[g.id] = v end, 210)
+    cb:SetPoint("TOPLEFT", 14 + col * 240, y - row * 23)
+    Tip(cb, function() return (ns.T(g.text):gsub("%%d", "X")) end)
+  end
+  y = y - math.ceil(#ns.GIVEAWAY / 2) * 23 - 10
+
+  Head(L.POOL_FUN)
+  for i, f in ipairs(ns.FUN) do
+    local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+    local cb = Check(p, ns.T(f.title), function() return ns.db.pool.fun[f.id] ~= false end, function(v) ns.db.pool.fun[f.id] = v end, 210)
+    cb:SetPoint("TOPLEFT", 14 + col * 240, y - row * 23)
+    Tip(cb, function() return ns.T(f.text) end)
+  end
+  y = y - math.ceil(#ns.FUN / 2) * 23 - 10
+
+  Head(L.CFG_OWN)
+  local box = CreateFrame("Frame", nil, p, BackdropTemplateMixin and "BackdropTemplate" or nil)
   box:SetPoint("TOPLEFT", 14, y)
-  box:SetSize(W - 28, 74)
+  box:SetSize(W - 28, 70)
   if box.SetBackdrop then
     box:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     box:SetBackdropColor(0, 0, 0, 0.5)
@@ -219,24 +287,62 @@ local function Build()
   scroll:SetScrollChild(edit)
   box:SetScript("OnMouseDown", function() edit:SetFocus() end)
   Add({ Refresh = function() edit:SetText(table.concat(ns.db.own or {}, "\n")) end })
-  y = y - 84
+  y = y - 80
+  p.height = -y
+end
 
-  -- Knöpfe
-  local test = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-  test:SetSize(130, 22)
-  test:SetPoint("TOPLEFT", 14, y)
-  test:SetText(L.CFG_TEST)
-  test:SetScript("OnClick", function() SlashCmdList.STREAMQUESTS("test") end)
-  local reset = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-  reset:SetSize(150, 22)
-  reset:SetPoint("LEFT", test, "RIGHT", 8, 0)
-  reset:SetText(L.CFG_RESET)
-  reset:SetScript("OnClick", function() SlashCmdList.STREAMQUESTS("reset") end)
-  y = y - 30
+---------------------------------------------------------------------------
+-- Fenster
+---------------------------------------------------------------------------
+local function ShowPage(i)
+  for k, p in ipairs(pages) do p:SetShown(k == i) end
+  for k, t in ipairs(tabs) do t:SetAlpha(k == i and 1 or 0.5) end
+  local h = pages[i].height or 300
+  pages[i]:SetHeight(h)
+  frame:SetHeight(64 + h + 26)
+  ns.db.cfgTab = i
+end
+
+local function Build()
+  frame = CreateFrame("Frame", "StreamQuestsOptions", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  frame:SetWidth(W)
+  frame:SetFrameStrata("DIALOG")
+  frame:SetClampedToScreen(true)
+  frame:SetMovable(true)
+  frame:EnableMouse(true)
+  frame:RegisterForDrag("LeftButton")
+  frame:SetScript("OnDragStart", frame.StartMoving)
+  frame:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    local p, _, rp, x, y = self:GetPoint(); ns.db.cfgPoint = { p, rp, x, y }
+  end)
+  if frame.SetBackdrop then
+    frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
+    frame:SetBackdropColor(0.05, 0.05, 0.07, 0.96)
+    frame:SetBackdropBorderColor(0.88, 0.69, 0.25, 0.9)
+  end
+  local pt = ns.db.cfgPoint
+  if pt then frame:SetPoint(pt[1], UIParent, pt[2], pt[3], pt[4]) else frame:SetPoint("CENTER") end
+  if UISpecialFrames then table.insert(UISpecialFrames, "StreamQuestsOptions") end
+
+  local title = Label(frame, L.CFG_TITLE, "GameFontNormalLarge")
+  title:SetPoint("TOPLEFT", 14, -12)
+  local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
+  close:SetPoint("TOPRIGHT", 2, 2)
+
+  local names = { L.TAB_GENERAL, L.TAB_TRIGGERS, L.TAB_POOL }
+  for i, n in ipairs(names) do
+    local t = Btn(frame, n, 120, function() ShowPage(i) end)
+    t:SetPoint("TOPLEFT", 14 + (i - 1) * 124, -36)
+    tabs[i] = t
+  end
+
+  BuildGeneral(Page())
+  BuildTriggers(Page())
+  BuildPool(Page())
 
   local brand = Label(frame, L.BRAND, "GameFontDisableSmall")
-  brand:SetPoint("TOPLEFT", 14, y)
-  frame:SetHeight(-y + 22)
+  brand:SetPoint("BOTTOMLEFT", 14, 10)
   frame:Hide()
 end
 
@@ -247,5 +353,9 @@ end
 
 function ns.ToggleOptions()
   if not frame then Build() end
-  if frame:IsShown() then frame:Hide() else ns.RefreshOptions(); frame:Show() end
+  if frame:IsShown() then frame:Hide() else
+    ns.RefreshOptions()
+    ShowPage(ns.db.cfgTab or 1)
+    frame:Show()
+  end
 end

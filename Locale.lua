@@ -42,7 +42,7 @@ local L = {
   CFG_TITLE    = "Stream Quests – Settings",
   CFG_MODES    = "Modes",
   CFG_TRIGGERS = "Triggers",
-  CFG_SPORT_HINT = "Amount and exercise per trigger (click the exercise to change it):",
+  CFG_SPORT_HINT = "Amount and exercise per trigger – click the exercise to change it (\"Random\" draws from your pool):",
   CFG_EVERY_KM = "every %s km",
   CFG_EVERY_Q  = "every %s quests",
   CFG_EVERY_MIN = "every %s min",
@@ -73,6 +73,17 @@ local L = {
   MM_RIGHT     = "Right-click: settings",
   MM_SHIFT     = "Shift-click: test quest",
   MM_DRAG      = "Drag: move button",
+  RANDOM       = "Random",
+  TAB_GENERAL  = "General",
+  TAB_TRIGGERS = "Triggers",
+  TAB_POOL     = "Tasks",
+  POOL_EX      = "Exercises in the random pool (amount when drawn):",
+  POOL_GIVE    = "Giveaway tasks:",
+  POOL_FUN     = "Fun tasks:",
+  ALL_RANDOM   = "All triggers: random",
+  SOUND_PICK   = "Sound:",
+  SOUND_TEST   = "Play",
+  RANDOM_TIP   = "Draws a random exercise from your pool (tab \"Tasks\").",
   BRIDGE_HINT  = "Streamer.bot bridge is on – type |cffffffff/chatlog|r once so WoW writes the chat log.",
 }
 
@@ -111,7 +122,7 @@ if ns.IS_DE then
   L.CFG_TITLE  = "Stream Quests – Einstellungen"
   L.CFG_MODES  = "Modi"
   L.CFG_TRIGGERS = "Auslöser"
-  L.CFG_SPORT_HINT = "Menge und Übung je Auslöser (auf die Übung klicken zum Wechseln):"
+  L.CFG_SPORT_HINT = "Menge und Übung je Auslöser – auf die Übung klicken zum Wechseln („Zufall“ zieht aus deinem Pool):"
   L.CFG_EVERY_KM = "alle %s km"
   L.CFG_EVERY_Q = "alle %s Quests"
   L.CFG_EVERY_MIN = "alle %s Min."
@@ -141,6 +152,17 @@ if ns.IS_DE then
   L.MM_RIGHT   = "Rechtsklick: Einstellungen"
   L.MM_SHIFT   = "Shift-Klick: Test-Quest"
   L.MM_DRAG    = "Ziehen: Knopf verschieben"
+  L.RANDOM     = "Zufall"
+  L.TAB_GENERAL = "Allgemein"
+  L.TAB_TRIGGERS = "Auslöser"
+  L.TAB_POOL   = "Aufgaben"
+  L.POOL_EX    = "Übungen im Zufalls-Pool (Menge, wenn sie gezogen wird):"
+  L.POOL_GIVE  = "Giveaway-Aufgaben:"
+  L.POOL_FUN   = "Spaß-Aufgaben:"
+  L.ALL_RANDOM = "Alle Auslöser: Zufall"
+  L.SOUND_PICK = "Ton:"
+  L.SOUND_TEST = "Anhören"
+  L.RANDOM_TIP = "Zieht eine zufällige Übung aus deinem Pool (Reiter „Aufgaben“)."
   L.BRIDGE_HINT = "Streamer.bot-Verbindung ist an – tippe einmal |cffffffff/chatlog|r, damit WoW das Chatlog schreibt."
 end
 

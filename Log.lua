@@ -170,7 +170,7 @@ function ns.ShowLog(open)
       frame:Show()
       if lastSpoken ~= q then
         lastSpoken = q
-        if ns.db.sound and PlaySound and SOUNDKIT then PlaySound(SOUNDKIT.IG_QUEST_LIST_OPEN or 875) end
+        ns.PlayQuestSound()
         Speak(q.title .. ". " .. q.text)
       end
     end

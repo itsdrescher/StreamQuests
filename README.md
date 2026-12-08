@@ -12,12 +12,13 @@ by [itsdrescher](https://twitch.tv/itsdrescher_)
   epic or rare loot, group wipe, boss kill, quests turned in, or simply every few minutes.
 - **Quest log** in classic WoW style with objective, reward, *Done* and *Skip*. Several quests queue up.
 - **Modes** you can combine:
-  - **Sport** – push-ups, squats, burpees, lunges, plank, wall sit … amount and exercise per trigger, intensity easy/normal/hard,
-    treadmill / walking pad option
+  - **Sport** – push-ups, squats, burpees, lunges, plank, wall sit … fixed exercise per trigger or **Random**
+    (drawn from your own pool with your own amounts), intensity easy/normal/hard, treadmill / walking pad option
   - **Giveaway** – "gift a sub", "start a giveaway" – with chance per trigger and a daily limit
   - **Fun** – speak in rhymes, chat picks your destination, nature-documentary commentary …
   - **Own tasks** – type your own, one per line
-- **Read aloud** with WoW's built-in text-to-speech (if your client supports it).
+- **Task pool** – tick exactly which exercises, giveaway tasks (e.g. gift a sub) and fun tasks may be drawn.
+- **Sound** when a quest pops up (5 to choose from), **read aloud** with WoW's built-in text-to-speech (if your client supports it).
 - **Counters** – quests done today and all-time, reps per exercise (`/sq stats`).
 - **Streamer.bot bridge** – every quest can trigger your overlay, a stream marker and a clip (see below).
 - English and German.

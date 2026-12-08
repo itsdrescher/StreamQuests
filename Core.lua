@@ -19,7 +19,8 @@ local function Defaults()
     treadmill = false,
     giveChance = 25, giveMax = 3,
     funChance = 25,
-    speak = false, sound = true, bridge = false,
+    speak = false, sound = true, soundKey = "ready", bridge = false,
+    pool = { ex = {}, give = {}, fun = {} },   -- was im Zufall dabei sein darf
     own = {},
     minimapAngle = 200, minimapHidden = false,
     logPoint = nil, cfgPoint = nil,
@@ -27,6 +28,9 @@ local function Defaults()
   for _, t in ipairs(ns.TRIGGERS) do
     d.triggers[t.key] = { on = t.on, ex = t.ex, n = t.n, param = t.param }
   end
+  for _, e in ipairs(ns.EXERCISES) do d.pool.ex[e.key] = { on = e.key ~= "treadmill", n = e.n } end
+  for _, g in ipairs(ns.GIVEAWAY) do d.pool.give[g.id] = true end
+  for _, f in ipairs(ns.FUN) do d.pool.fun[f.id] = true end
   return d
 end
 
@@ -62,6 +66,32 @@ local function Amount(n)
   return math.max(1, v)
 end
 
+-- Zufällige Übung aus dem Pool (Einstellungen → Aufgaben)
+function ns.RandomExercise()
+  local list = {}
+  for _, e in ipairs(ns.EXERCISES) do
+    local p = ns.db.pool.ex[e.key]
+    if p and p.on and (e.key ~= "treadmill" or ns.db.treadmill) then list[#list + 1] = { key = e.key, n = p.n or e.n } end
+  end
+  if #list == 0 then return "pushup", 10 end
+  local pick = list[math.random(#list)]
+  return pick.key, pick.n
+end
+
+function ns.ExName(exKey, short)
+  if exKey == "random" then return ns.L.RANDOM end
+  local e = ns.EX[exKey] or ns.EX.pushup
+  return ns.T(short and e.short or e)
+end
+
+function ns.PlayQuestSound()
+  if not ns.db.sound or not PlaySound then return end
+  local snd = ns.SOUNDS[1]
+  for _, s in ipairs(ns.SOUNDS) do if s.key == ns.db.soundKey then snd = s end end
+  local id = (SOUNDKIT and SOUNDKIT[snd.kit]) or snd.id
+  pcall(PlaySound, id, "Master")      -- "Master": auch hörbar, wenn Effekte leise sind
+end
+
 function ns.Objective(exKey, n)
   local e = ns.EX[exKey] or ns.EX.pushup
   return ("%d %s"):format(n, ns.T(e))
@@ -70,6 +100,7 @@ end
 local function SportQuest(trigger, ctx)
   local cfg = ns.db.triggers[trigger] or ns.db.triggers.death
   local exKey, n = cfg.ex, cfg.n
+  if exKey == "random" then exKey, n = ns.RandomExercise() end
   if ns.db.treadmill and (trigger == "distance" or trigger == "timer") then exKey, n = "treadmill", 10 end
   n = Amount(n)
   local tpl = Pick(ns.SPORT[trigger] or ns.SPORT.test)
@@ -86,7 +117,7 @@ local function GiveawayQuest(trigger, ctx)
   if math.random(100) > (ns.db.giveChance or 25) and trigger ~= "test" then return nil end
   local options = {}
   for _, g in ipairs(ns.GIVEAWAY) do
-    if g.on[trigger] or trigger == "test" then
+    if (g.on[trigger] or trigger == "test") and ns.db.pool.give[g.id] ~= false then
       local ok = true
       if g.every and trigger == "levelup" then ok = (ctx.level or 0) % g.every == 0 end
       if g.everyDeaths then ok = trigger == "death" and st.today.deaths > 0 and st.today.deaths % g.everyDeaths == 0 end
@@ -102,7 +133,11 @@ end
 
 local function FunQuest(trigger)
   local pool = {}
-  if ns.db.modes.fun then for _, f in ipairs(ns.FUN) do pool[#pool + 1] = { kind = "fun", f = f } end end
+  if ns.db.modes.fun then
+    for _, f in ipairs(ns.FUN) do
+      if ns.db.pool.fun[f.id] ~= false then pool[#pool + 1] = { kind = "fun", f = f } end
+    end
+  end
   if ns.db.modes.own then for _, line in ipairs(ns.db.own) do pool[#pool + 1] = { kind = "own", line = line } end end
   if #pool == 0 then return nil end
   local p = Pick(pool)

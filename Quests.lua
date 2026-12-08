@@ -3,16 +3,20 @@
 local ADDON, ns = ...
 
 -- Übungen (unit: reps = Wiederholungen, sec = Sekunden, min = Minuten)
+-- n = Standardmenge, wenn die Übung zufällig gezogen wird; short = Name auf den Knöpfen
 ns.EXERCISES = {
-  { key = "pushup",    en = "push-ups",                de = "Liegestütze" },
-  { key = "squat",     en = "squats",                  de = "Kniebeugen" },
-  { key = "burpee",    en = "burpees",                 de = "Burpees" },
-  { key = "jack",      en = "jumping jacks",           de = "Hampelmänner" },
-  { key = "situp",     en = "sit-ups",                 de = "Sit-ups" },
-  { key = "lunge",     en = "lunges",                  de = "Ausfallschritte" },
-  { key = "plank",     en = "seconds plank",           de = "Sekunden Unterarmstütz", unit = "sec" },
-  { key = "wallsit",   en = "seconds wall sit",        de = "Sekunden Wandsitzen",    unit = "sec" },
-  { key = "treadmill", en = "minutes on the treadmill", de = "Minuten auf dem Laufband", unit = "min" },
+  { key = "pushup",    n = 10, en = "push-ups",                 de = "Liegestütze" },
+  { key = "squat",     n = 20, en = "squats",                   de = "Kniebeugen" },
+  { key = "burpee",    n = 8,  en = "burpees",                  de = "Burpees" },
+  { key = "jack",      n = 25, en = "jumping jacks",            de = "Hampelmänner" },
+  { key = "situp",     n = 15, en = "sit-ups",                  de = "Sit-ups" },
+  { key = "lunge",     n = 20, en = "lunges",                   de = "Ausfallschritte" },
+  { key = "plank",     n = 45, en = "seconds plank",            de = "Sekunden Unterarmstütz", unit = "sec",
+    short = { en = "Plank (sec)", de = "Unterarmstütz (Sek.)" } },
+  { key = "wallsit",   n = 45, en = "seconds wall sit",         de = "Sekunden Wandsitzen",    unit = "sec",
+    short = { en = "Wall sit (sec)", de = "Wandsitzen (Sek.)" } },
+  { key = "treadmill", n = 10, en = "minutes on the treadmill", de = "Minuten auf dem Laufband", unit = "min",
+    short = { en = "Treadmill (min)", de = "Laufband (Min.)" } },
 }
 ns.EX = {}
 for i, e in ipairs(ns.EXERCISES) do e.index = i; ns.EX[e.key] = e end
@@ -90,36 +94,49 @@ ns.SPORT = {
 
 -- Giveaway-Quests: nur bei bestimmten Auslösern, mit Chance und Tageslimit
 ns.GIVEAWAY = {
-  { on = { levelup = true }, every = 5,
+  { id = "sub_level", on = { levelup = true }, every = 5,
+    label = { en = "Gift a sub every 5 levels", de = "Sub verschenken alle 5 Level" },
     title = { en = "Milestone Gift", de = "Meilenstein-Geschenk" },
     text = { en = "Level %d reached! Gift a sub to someone in chat.", de = "Level %d erreicht! Verschenke einen Sub an jemanden aus dem Chat." } },
-  { on = { epic = true, boss = true },
+  { id = "raffle", on = { epic = true, boss = true },
+    label = { en = "Giveaway on epic loot / boss kill", de = "Verlosung bei epischer Beute / Boss" },
     title = { en = "Share the Loot", de = "Beute teilen" },
     text = { en = "Luck is on your side – share it: start a giveaway in chat.", de = "Das Glück ist auf deiner Seite – teil es: Starte eine Verlosung im Chat." } },
-  { on = { death = true }, everyDeaths = 10,
+  { id = "sub_deaths", on = { death = true }, everyDeaths = 10,
+    label = { en = "Gift a sub every 10th death", de = "Sub verschenken bei jedem 10. Tod" },
     title = { en = "Ten Times Down", de = "Zehnmal am Boden" },
     text = { en = "That was death number %d today. As an apology: gift a sub.", de = "Das war Tod Nummer %d heute. Als Entschuldigung: Verschenke einen Sub." } },
-  { on = { wipe = true },
+  { id = "sub_wipe", on = { wipe = true },
+    label = { en = "Consolation sub after a wipe", de = "Trostpreis-Sub nach einem Wipe" },
     title = { en = "Consolation Prize", de = "Trostpreis" },
     text = { en = "The group wiped. Cheer up chat: the next person who writes !lucky gets a gifted sub.", de = "Die Gruppe ist gewipet. Muntere den Chat auf: Wer als Nächstes !glück schreibt, bekommt einen Sub geschenkt." } },
 }
 
 -- Spaß-Quests: passen zu jedem Auslöser
 ns.FUN = {
-  { title = { en = "Bard Mode", de = "Barden-Modus" },
+  { id = "rhymes", title = { en = "Bard Mode", de = "Barden-Modus" },
     text = { en = "For the next 5 minutes you may only speak in rhymes.", de = "Die nächsten 5 Minuten darfst du nur in Reimen sprechen." } },
-  { title = { en = "Chat Decides", de = "Der Chat entscheidet" },
+  { id = "chatgoal", title = { en = "Chat Decides", de = "Der Chat entscheidet" },
     text = { en = "Let chat pick your next destination – no objections allowed.", de = "Der Chat bestimmt dein nächstes Ziel – ohne Widerspruch." } },
-  { title = { en = "Story Time", de = "Geschichtenstunde" },
+  { id = "story", title = { en = "Story Time", de = "Geschichtenstunde" },
     text = { en = "Tell chat your most embarrassing gaming moment.", de = "Erzähl dem Chat deinen peinlichsten Gaming-Moment." } },
-  { title = { en = "On Foot", de = "Zu Fuß" },
+  { id = "onfoot", title = { en = "On Foot", de = "Zu Fuß" },
     text = { en = "Walk to your next quest goal without a mount.", de = "Lauf zum nächsten Questziel ohne Reittier." } },
-  { title = { en = "Dance Battle", de = "Tanzduell" },
+  { id = "dance", title = { en = "Dance Battle", de = "Tanzduell" },
     text = { en = "/dance in front of the next NPC or player you meet.", de = "/tanzen vor dem nächsten NPC oder Spieler, den du triffst." } },
-  { title = { en = "Narrator", de = "Erzähler" },
+  { id = "narrator", title = { en = "Narrator", de = "Erzähler" },
     text = { en = "Commentate everything you do for 3 minutes like a nature documentary.", de = "Kommentiere 3 Minuten lang alles, was du tust, wie in einer Tierdoku." } },
-  { title = { en = "Accent Challenge", de = "Akzent-Challenge" },
+  { id = "accent", title = { en = "Accent Challenge", de = "Akzent-Challenge" },
     text = { en = "Chat picks an accent – keep it up for the next 5 minutes.", de = "Der Chat sucht einen Akzent aus – halt ihn die nächsten 5 Minuten durch." } },
-  { title = { en = "Hydration Check", de = "Trink-Check" },
+  { id = "water", title = { en = "Hydration Check", de = "Trink-Check" },
     text = { en = "Drink a big glass of water – cheers to chat!", de = "Trink ein großes Glas Wasser – Prost an den Chat!" } },
+}
+
+-- Töne, wenn eine Quest aufgeht (SOUNDKIT-Name, Ersatz-ID)
+ns.SOUNDS = {
+  { key = "quest",   kit = "IG_QUEST_LIST_OPEN", id = 875,  en = "Quest log",    de = "Questlog" },
+  { key = "ready",   kit = "READY_CHECK",        id = 8960, en = "Ready check",  de = "Bereitschaftscheck" },
+  { key = "warning", kit = "RAID_WARNING",       id = 8959, en = "Raid warning", de = "Schlachtzugswarnung" },
+  { key = "levelup", kit = "LEVELUP",            id = 888,  en = "Level up",     de = "Level-Up" },
+  { key = "alarm",   kit = "ALARM_CLOCK_WARNING_3", id = 12889, en = "Alarm",    de = "Wecker" },
 }
