@@ -140,7 +140,20 @@ local function Bridge(kind, q)
   local id = ("%d%d"):format(time() % 100000, bridgeSeq)
   local title = (q.title or ""):gsub("|", "/")
   local msg = ("[SQ] %s|%s|%s|%s|%s|%d|%s"):format(kind, id, q.trigger or "", q.mode or "", q.ex or "", q.n or 0, title)
-  pcall(SendChatMessage, msg, "WHISPER", nil, UnitName("player"))
+  -- Im Kampf/Bosskampf sperrt WoW Nachrichten → später senden
+  ns.bridgeQueue = ns.bridgeQueue or {}
+  table.insert(ns.bridgeQueue, msg)
+  ns.FlushBridge()
+end
+
+function ns.FlushBridge()
+  local q = ns.bridgeQueue
+  if not q or #q == 0 then return end
+  if C_ChatInfo and C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown() then return end
+  if InCombatLockdown and InCombatLockdown() then return end
+  while #q > 0 do
+    pcall(SendChatMessage, table.remove(q, 1), "WHISPER", nil, UnitName("player"))
+  end
 end
 
 function ns.Give(trigger, ctx)
@@ -192,8 +205,14 @@ if ChatFrame_AddMessageEventFilter then
   ChatFrame_AddMessageEventFilter("CHAT_MSG_WHISPER_INFORM", HideBridge)
 end
 
-function ns.ApplyBridge()
-  if ns.db.bridge and LoggingChat and not LoggingChat() then LoggingChat(true) end
+-- Chatlog nur per Klick einschalten (beim Einloggen könnte WoW das als geschützte Aktion blocken)
+function ns.ApplyBridge(fromClick)
+  if not ns.db.bridge then return end
+  if fromClick and LoggingChat then
+    pcall(LoggingChat, true)
+  else
+    ns.Print(ns.L.BRIDGE_HINT)
+  end
 end
 
 ---------------------------------------------------------------------------
@@ -215,7 +234,8 @@ f:SetScript("OnEvent", function(_, event, name)
     if ns.InitTriggers then ns.InitTriggers() end
     if ns.InitLog then ns.InitLog() end
     if ns.InitMinimap then ns.InitMinimap() end
-    ns.ApplyBridge()
+    ns.ApplyBridge(false)
+    C_Timer.NewTicker(2, ns.FlushBridge)
     ns.Print(("%s %s"):format(ns.VERSION:find("^v") and ns.VERSION or ("v" .. ns.VERSION), L.LOADED))
   end
 end)

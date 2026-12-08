@@ -62,17 +62,14 @@ local function CheckHealth()
   end
 end
 
-local function OnCombatLog()
-  if not CombatLogGetCurrentEventInfo then return end
-  local ok, _, sub, _, _, _, _, _, destGUID, _, _, _, envType = pcall(CombatLogGetCurrentEventInfo)
-  if ok and sub == "ENVIRONMENTAL_DAMAGE" and destGUID == UnitGUID("player") and envType == "FALLING" then
-    lastFall = GetTime()
-  end
+-- Kampflog ist für Addons gesperrt → stattdessen merken, wann man zuletzt gefallen ist
+local function CheckFalling()
+  if IsFalling and IsFalling() then lastFall = GetTime() end
 end
 
 local function OnDeath()
   lowSince = nil
-  if GetTime() - lastFall < 3 then ns.Give("fall") else ns.Give("death") end
+  if GetTime() - lastFall < 1.5 then ns.Give("fall") else ns.Give("death") end
   C_Timer.After(1, function()
     -- Wipe: alle in der Gruppe tot
     if not IsInGroup() or IsInRaid() then return end
@@ -138,8 +135,8 @@ end
 function ns.InitTriggers()
   local f = CreateFrame("Frame")
   for _, e in ipairs({ "PLAYER_DEAD", "PLAYER_LEVEL_UP", "UNIT_HEALTH", "CHAT_MSG_LOOT",
-                       "ENCOUNTER_END", "QUEST_TURNED_IN", "COMBAT_LOG_EVENT_UNFILTERED" }) do
-    pcall(f.RegisterEvent, f, e)
+                       "ENCOUNTER_END", "QUEST_TURNED_IN" }) do
+    f:RegisterEvent(e)
   end
   f:SetScript("OnEvent", function(_, event, a, b, c, d, e)
     if event == "PLAYER_DEAD" then
@@ -158,10 +155,9 @@ function ns.InitTriggers()
         turnedIn = 0
         ns.Give("quests")
       end
-    elseif event == "COMBAT_LOG_EVENT_UNFILTERED" then
-      OnCombatLog()
     end
   end)
   C_Timer.NewTicker(1, SampleDistance)
+  C_Timer.NewTicker(0.25, CheckFalling)
   C_Timer.NewTicker(15, OnTick)
 end

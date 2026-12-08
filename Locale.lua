@@ -73,6 +73,7 @@ local L = {
   MM_RIGHT     = "Right-click: settings",
   MM_SHIFT     = "Shift-click: test quest",
   MM_DRAG      = "Drag: move button",
+  BRIDGE_HINT  = "Streamer.bot bridge is on – type |cffffffff/chatlog|r once so WoW writes the chat log.",
 }
 
 if ns.IS_DE then
@@ -140,6 +141,7 @@ if ns.IS_DE then
   L.MM_RIGHT   = "Rechtsklick: Einstellungen"
   L.MM_SHIFT   = "Shift-Klick: Test-Quest"
   L.MM_DRAG    = "Ziehen: Knopf verschieben"
+  L.BRIDGE_HINT = "Streamer.bot-Verbindung ist an – tippe einmal |cffffffff/chatlog|r, damit WoW das Chatlog schreibt."
 end
 
 ns.L = L

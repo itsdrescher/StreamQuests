@@ -178,7 +178,7 @@ local function Build()
   for _, o in ipairs({ { "speak", L.CFG_SPEAK }, { "sound", L.CFG_SOUND }, { "bridge", L.CFG_BRIDGE } }) do
     local cb = Add(Check(frame, o[2], function() return ns.db[o[1]] end, function(v)
       ns.db[o[1]] = v
-      if o[1] == "bridge" then ns.ApplyBridge() end
+      if o[1] == "bridge" then ns.ApplyBridge(true) end
     end))
     cb:SetPoint("TOPLEFT", 14, y)
     cb.label:SetWidth(W - 60)
